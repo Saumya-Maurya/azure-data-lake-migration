@@ -1,3 +1,4 @@
+<<<<<<< HEAD
 # Azure Data Lake Migration Pipeline
 
 A production-pattern PySpark pipeline that migrates relational data from an
@@ -201,3 +202,6 @@ All settings in `src/config/pipeline_config.yaml`. Key parameters:
 ## License
 
 MIT
+=======
+# azure-data-lake-migration
+>>>>>>> 8efa844b148cdfed4c87e16abd44cb6369ddc62c

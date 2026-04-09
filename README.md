@@ -186,19 +186,6 @@ All settings in `src/config/pipeline_config.yaml`. Key parameters:
 
 ---
 
-## Interview Talking Points
-
-**"Walk me through the SCD Type 2 implementation."**
-> "Each row gets a SHA-256 hash of its tracked columns — email, tier, balance, etc. On every run I compare the source hash against the target. If they differ, I expire the old row by setting is_current=false and effective_end=now, then insert the new version with is_current=true. If they match, I do nothing. New rows in the source get inserted fresh. The whole thing uses Delta Lake's MERGE statement so it's atomic — either all changes land or none do."
-
-**"How did you achieve the 40% storage reduction?"**
-> "Two things: ZSTD compression on the Parquet files (Delta Lake's native format), and running VACUUM to remove old file versions beyond the 7-day retention window. Delta Lake accumulates historical file versions for time travel — useful but expensive. VACUUM cleans those up. The combination of ZSTD encoding plus removing stale versions is where the 40% comes from."
-
-**"What's the difference between full load and incremental?"**
-> "Full load reads the entire source table every run — safe but slow. Incremental reads only rows where updated_at is greater than the last successful run's watermark timestamp. The watermark is the MAX(updated_at) from the previous run. For a 15TB production dataset, full load once and incremental every day after is the standard pattern."
-
----
-
 ## License
 
 MIT

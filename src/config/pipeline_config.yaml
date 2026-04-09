@@ -1,0 +1,64 @@
+pipeline:
+  name: oracle-to-adls-migration
+  version: "1.0.0"
+  environment: local        # local | dev | prod
+
+source:
+  type: postgresql           # simulates Oracle in local mode
+  host: ${POSTGRES_HOST:-localhost}
+  port: ${POSTGRES_PORT:-5432}
+  database: ${POSTGRES_DB:-source_db}
+  user: ${POSTGRES_USER:-migration_user}
+  password: ${POSTGRES_PASSWORD:-migration_pass}
+  jdbc_driver: org.postgresql.Driver
+  fetch_size: 10000          # rows per JDBC partition fetch
+  num_partitions: 4          # parallel JDBC read partitions
+
+delta_lake:
+  base_path: ${DELTA_LAKE_PATH:-/tmp/delta-lake}
+  compression: zstd          # zstd | snappy | gzip
+  target_file_size_mb: 128
+  vacuum_retain_hours: 168   # 7 days
+
+tables:
+  - name: customers
+    primary_key: customer_id
+    partition_column: customer_id
+    partition_lower_bound: 1
+    partition_upper_bound: 100000
+    tracked_columns:
+      - email
+      - phone
+      - address
+      - tier
+      - annual_spend
+    scd_type: 2
+
+  - name: accounts
+    primary_key: account_id
+    partition_column: account_id
+    partition_lower_bound: 1
+    partition_upper_bound: 500000
+    tracked_columns:
+      - balance
+      - status
+      - credit_limit
+      - risk_score
+    scd_type: 2
+
+  - name: transactions
+    primary_key: transaction_id
+    partition_column: transaction_id
+    partition_lower_bound: 1
+    partition_upper_bound: 10000000
+    tracked_columns: []        # immutable — SCD Type 1 (append only)
+    scd_type: 1
+
+data_quality:
+  null_threshold_pct: 5.0    # fail if null% exceeds this
+  row_count_min: 1            # fail if table is empty
+  duplicate_key_allowed: false
+
+logging:
+  level: INFO
+  format: "%(asctime)s [%(levelname)s] %(name)s — %(message)s"

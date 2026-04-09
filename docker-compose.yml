@@ -1,0 +1,58 @@
+version: '3.8'
+
+services:
+
+  postgres:
+    image: postgres:15
+    container_name: migration-postgres
+    ports:
+      - "5432:5432"
+    environment:
+      POSTGRES_DB: source_db
+      POSTGRES_USER: migration_user
+      POSTGRES_PASSWORD: migration_pass
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+      - ./scripts/init_source_db.sql:/docker-entrypoint-initdb.d/01_init.sql
+      - ./scripts/seed_data.sql:/docker-entrypoint-initdb.d/02_seed.sql
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U migration_user -d source_db"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  spark:
+    image: bitnami/spark:3.4
+    container_name: migration-spark
+    depends_on:
+      postgres:
+        condition: service_healthy
+    ports:
+      - "4040:4040"
+      - "8080:8080"
+    environment:
+      SPARK_MODE: master
+      SPARK_MASTER_HOST: spark
+      POSTGRES_HOST: postgres
+      POSTGRES_PORT: 5432
+      POSTGRES_DB: source_db
+      POSTGRES_USER: migration_user
+      POSTGRES_PASSWORD: migration_pass
+      DELTA_LAKE_PATH: /opt/delta-lake
+    volumes:
+      - ./src:/opt/app/src
+      - ./data:/opt/app/data
+      - ./notebooks:/opt/app/notebooks
+      - delta_data:/opt/delta-lake
+    working_dir: /opt/app
+    command: >
+      bash -c "
+        pip install delta-spark==2.4.0 psycopg2-binary pandas pyarrow --quiet &&
+        curl -fsSL https://jdbc.postgresql.org/download/postgresql-42.6.0.jar
+             -o /opt/bitnami/spark/jars/postgresql-42.6.0.jar &&
+        tail -f /dev/null
+      "
+
+volumes:
+  postgres_data:
+  delta_data:

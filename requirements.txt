@@ -1,0 +1,26 @@
+# Core
+pyspark==3.4.1
+delta-spark==2.4.0
+
+# Database
+psycopg2-binary==2.9.9
+
+# Config
+pyyaml==6.0.1
+python-dotenv==1.0.0
+
+# Data / analysis
+pandas==2.1.4
+pyarrow==14.0.1
+numpy==1.26.2
+
+# Notebook
+jupyter==1.0.0
+ipykernel==6.27.1
+matplotlib==3.8.2
+seaborn==0.13.0
+sqlalchemy==2.0.23
+
+# Testing
+pytest==7.4.3
+pytest-cov==4.1.0
